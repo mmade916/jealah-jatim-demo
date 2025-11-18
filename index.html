@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Jelajah Jatim – Kuis Interaktif</title>
+
+<style>
+    /* FULLSCREEN SUPPORT */
+    html, body {
+        height: 100%;
+        margin: 0;
+    }
+
+    body {
+        font-family: 'Poppins', sans-serif;
+        overflow-x: hidden;
+        background:
+            linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.6)),
+            url('jatim_background.jpeg') no-repeat center/cover;
+    }
+
+    /* FLEXIBLE GAME CONTAINER */
+    .game-container {
+        width: min(95%, 650px);
+        margin: 20px auto;
+        padding: clamp(15px, 3vw, 25px);
+        background: rgba(255, 248, 230, 0.93);
+        border-radius: 20px;
+        border: 6px solid #804000;
+        box-shadow: 0 0 25px rgba(0,0,0,0.7), inset 0 0 20px rgba(0,0,0,0.3);
+        animation: fadeIn 0.8s ease;
+        position: relative;
+    }
+
+    @keyframes fadeIn { 
+        from { opacity: 0; transform: scale(0.9); }
+        to   { opacity: 1; transform: scale(1); } 
+    }
+
+    .screen { display: none; }
+    .active  { display: block; }
+
+    .title-frame {
+        border: 6px double #8B4513;
+        border-radius: 20px;
+        padding: 15px;
+        background: #F5DEB3;
+        box-shadow: inset 0 0 12px #8B4513, 0 0 10px #8B4513;
+        margin-bottom: 15px;
+    }
+
+    h1 {
+        text-align: center;
+        font-size: clamp(1.8rem, 5vw, 2.6rem);
+        color: #4D2600;
+        text-shadow: 3px 3px #FFDFA8;
+        margin: 0;
+    }
+
+    h3 {
+        text-align: center;
+        color: #5a3200;
+        margin-top: 5px;
+        font-size: clamp(1rem, 3vw, 1.3rem);
+    }
+
+    #character {
+        width: clamp(120px, 30vw, 180px);
+        display: block;
+        margin: 10px auto;
+        animation: float 2.2s infinite ease-in-out;
+    }
+
+    @keyframes float {
+        0%   { transform: translateY(0); }
+        50%  { transform: translateY(-12px); }
+        100% { transform: translateY(0); }
+    }
+
+    .btn {
+        padding: clamp(10px, 2.5vw, 15px);
+        width: 100%;
+        border: none;
+        border-radius: 12px;
+        font-size: clamp(1rem, 3vw, 1.2rem);
+        margin: 10px 0;
+        background: linear-gradient(#F3D47F, #EBC86B);
+        border: 4px solid #8B4513;
+        color: #4D2600;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 4px #8B4513;
+        transition: .2s;
+    }
+
+    .btn:hover { transform: scale(1.04); background: #FFE89B; }
+    .btn-exit { background: #D9534F; border-color: #8B0000; color: white; }
+
+    .small-btn {
+        padding: 6px 10px;
+        font-size: 1rem;
+        border-radius: 10px;
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        border: 3px solid #8B4513;
+        background: linear-gradient(#F3D47F, #EBC86B);
+        cursor: pointer;
+        box-shadow: 0 3px #8B4513;
+        transition: 0.2s;
+    }
+
+    .small-btn:hover { transform: scale(1.05); background: #FFE89B; }
+
+    #question-img {
+        width: 100%;
+        height: clamp(180px, 35vw, 260px);
+        border-radius: 10px;
+        border: 4px solid #8B4513;
+        object-fit: cover;
+    }
+
+    .life, #timer {
+        font-size: clamp(1.1rem, 3vw, 1.4rem);
+        text-align: center;
+    }
+
+    .progress-bar {
+        height: clamp(12px, 2vw, 18px);
+        background: #CCC3A0;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 3px solid #8B4513;
+        margin-bottom: 15px;
+    }
+
+    .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(#6ED27B, #4CAF50);
+        transition: width .4s ease;
+    }
+
+    #options {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin-top: 10px;
+    }
+
+    @media (min-width: 600px) {
+        #options {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    .option {
+        background: #FFECB3;
+        padding: clamp(10px, 2vw, 14px);
+        border-radius: 10px;
+        border: 3px solid #8B4513;
+        cursor: pointer;
+        transition: 0.2s;
+        text-align: center;
+        font-size: clamp(1rem, 2.5vw, 1.2rem);
+    }
+
+    .option:hover { background: #FFF5CC; transform: scale(1.03); }
+    .option.correct { background: #4CAF50 !important; color: white; }
+    .option.wrong   { background: #E53935 !important; color: white; }
+</style>
+</head>
+
+<body>
+
+<!-- AUDIO -->
+<audio id="bgm" src="music_jawa.mp4" loop></audio>
+<audio id="correctSound" src="benar.mp3"></audio>
+<audio id="wrongSound" src="salah.mp3"></audio>
+
+<div class="game-container">
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="screen active">
+        <div class="title-frame">
+            <h1>JELAJAH JATIM</h1>
+            <h3>Kuis Interaktif Wisata • Budaya • Kuliner</h3>
+        </div>
+
+        <img id="character" src="karakter-jatim.png">
+
+        <button class="btn" onclick="startGame()">▶️ Mulai Bermain</button>
+        <button class="btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+        <button class="btn btn-exit" onclick="exitGame()">⏹ Keluar</button>
+        <button class="small-btn" id="mutebtn" onclick="toggleSound()">🔊</button>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div id="quiz-screen" class="screen">
+        <div class="life">❤️ <span id="life-count">3</span></div>
+        <div id="timer">⏳ Waktu: 20 detik</div>
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        <h2 id="question-title" style="text-align:center;"></h2>
+        <p id="question-prompt" style="text-align:center;"></p>
+        <img id="question-img" src="">
+        <div id="options"></div>
+        <button class="small-btn" onclick="toggleFullscreen()" style="top:auto; bottom:15px;">⛶</button>
+    </div>
+
+    <!-- END SCREEN -->
+    <div id="end-screen" class="screen">
+        <h1>Hasil Akhir</h1>
+        <div id="final-score"></div>
+        <h3 id="final-text"></h3>
+        <button class="btn" onclick="startGame()">🔁 Main Lagi</button>
+        <button class="btn btn-exit" onclick="exitGame()">⏹ Keluar</button>
+    </div>
+
+</div>
+
+<script>
+// ===== FULLSCREEN FUNCTION =====
+function toggleFullscreen() {
+    let elem = document.documentElement;
+    if (!document.fullscreenElement) {
+        elem.requestFullscreen().catch(err => { alert(`Gagal fullscreen: ${err.message}`); });
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+// ===== AUDIO CONTROL =====
+let bgm = document.getElementById("bgm");
+let correctSound = document.getElementById("correctSound");
+let wrongSound = document.getElementById("wrongSound");
+let muteBtn = document.getElementById("mutebtn");
+let isMuted = false;
+
+document.addEventListener("DOMContentLoaded", () => { bgm.volume = 0.5; });
+
+function toggleSound() {
+    isMuted = !isMuted;
+    if (isMuted) {
+        bgm.pause();
+        muteBtn.textContent = "🔇";
+    } else {
+        bgm.play().catch(()=>{});
+        muteBtn.textContent = "🔊";
+    }
+}
+
+function exitGame() { window.location.href = "about:blank"; }
+
+// ==== SOAL ====
+const questions = [
+   { title:"KOTA APAKAH INI?", prompt:"Kota dengan patung monumen ini.", image:"Surabaya.jpeg", 
+    options:["Surabaya","Sidoarjo","Malang","Batu"], answer:"Surabaya" },
+    { title:" DAERAH MANAKAH INI?", prompt:"Daerah mana yang terkenal dengan monumen ini?", image:"Situbondo.jpg", options:["Ponorogo","Situbondo","Pacitan","Trenggalek"], answer:"Situbondo" },
+    { title:"MONUMEN DAERAH MANAKAH INI?", prompt:"Daerah mana yang terkenal dengan patung garuda.", image:"Tulungagung.jpg", options:["Ngawi","Tulungagung","Pasuruan","Probolinggo"], answer:"Tulungagung" },
+    { title:"MAKANAN DAERAH MANA INI?", prompt:"Daerah mana yang terkenal dengan makanan bakso.", image:"Malang1.jpg", options:["Sidoarjo","Tulungagung","Malang","Lamongan"], answer:"Malang" }
+];
+
+let current = 0, score = 0, lives = 3, timer, timeLeft = 20;
+
+const startScreen = document.getElementById("start-screen");
+const quizScreen = document.getElementById("quiz-screen");
+const endScreen = document.getElementById("end-screen");
+const titleEl = document.getElementById("question-title");
+const promptEl = document.getElementById("question-prompt");
+const imgEl = document.getElementById("question-img");
+const optionsEl = document.getElementById("options");
+const timerEl = document.getElementById("timer");
+const lifeEl = document.getElementById("life-count");
+const progressBar = document.getElementById("progress");
+const finalScore = document.getElementById("final-score");
+const finalText = document.getElementById("final-text");
+
+// START GAME
+function startGame() {
+    if(!isMuted) bgm.play().catch(()=>{});
+    score = 0; lives = 3; current = 0;
+    startScreen.classList.remove("active");
+    endScreen.classList.remove("active");
+    quizScreen.classList.add("active");
+    lifeEl.textContent = lives;
+    loadQuestion();
+}
+
+function loadQuestion() {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    let q = questions[current];
+    titleEl.textContent = q.title;
+    promptEl.textContent = q.prompt;
+    imgEl.src = q.image;
+    progressBar.style.width = (current / questions.length * 100) + "%";
+    optionsEl.innerHTML = "";
+    q.options.forEach(op => {
+        let btn = document.createElement("div");
+        btn.className = "option";
+        btn.textContent = op;
+        btn.onclick = () => choose(op);
+        optionsEl.appendChild(btn);
+    });
+    startTimer();
+}
+
+function startTimer() {
+    timeLeft = 20;
+    timerEl.style.color = "#8B0000";
+    timerEl.textContent = "⏳ Waktu: " + timeLeft + " detik";
+    clearInterval(timer);
+    timer = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = "⏳ Waktu: " + timeLeft + " detik";
+        if (timeLeft === 5) timerEl.style.color = "red";
+        if (timeLeft <= 0) { wrongSound.play(); clearInterval(timer); loseLife(); nextQuestion(); }
+    }, 1000);
+}
+
+function choose(selected) {
+    clearInterval(timer);
+    let correct = questions[current].answer;
+    let buttons = document.querySelectorAll(".option");
+    buttons.forEach(b => {
+        b.style.pointerEvents = "none";
+        if (b.textContent === correct) b.classList.add("correct");
+        if (b.textContent === selected && selected !== correct) b.classList.add("wrong");
+    });
+    if (selected === correct) { correctSound.play(); score += (timeLeft >= 10 ? 2 : 1); } 
+    else { wrongSound.play(); loseLife(); }
+    setTimeout(nextQuestion, 1200);
+}
+
+function loseLife() { lives--; lifeEl.textContent = lives; if (lives <= 0) showEnd(); }
+
+function nextQuestion() { current++; if (current >= questions.length || lives <= 0) showEnd(); else loadQuestion(); }
+
+function showEnd() {
+    quizScreen.classList.remove("active");
+    endScreen.classList.add("active");
+    finalScore.textContent = score + " Poin";
+    if (score >= 8) finalText.textContent = "🔥 Luar biasa! Kamu master Jawa Timur!";
+    else if (score >= 5) finalText.textContent = "👏 Kamu cukup mengenal Jawa Timur!";
+    else finalText.textContent = "😉 Terus jelajahi keindahan Jatim!";
+}
+</script>
+
+</body>
+</html>
